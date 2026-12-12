@@ -1,0 +1,11 @@
+POST http://localhost:5000/api/analyze
+Content-Type: application/json
+
+{
+  "name": "Drushya",
+  "education": "BE Information Science",
+  "careerGoal": "Software Engineer",
+  "currentSkills": ["C", "Python", "HTML"],
+  "interests": ["Web Development", "AI"],
+  "experience": "Beginner"
+}
