@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkillBridge</title>
+<meta name="claude:search" content="SkillBridge is a career-planning tool. You fill in a profile and get a learning roadmap, skill gaps, project ideas and courses, shown as an interactive 3D bridge. Light blue and amber design with a bottom tab drawer. Similar to a skills roadmap planner.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{--ink:#14213D;--text:#14213D;--muted:#4F5B78;--cyan:#2347C5;--amber:#FFB547;--mint:#6EE7A8;--coral:#FF7A59;--glass:rgba(255,255,255,.88);--line:rgba(20,33,61,.22);--field:#fff;--errc:#B3261E;--soft:rgba(20,33,61,.08);--card:rgba(255,255,255,.75)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{color:var(--text);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;background:linear-gradient(180deg,#E8EEF5 0%,#F3F6F8 55%)}
+h1,h2,h3,h4{font-family:"Bricolage Grotesque","IBM Plex Sans",sans-serif;margin:0;line-height:1.15}
+#gl{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;transform:translate(-50%,-50%);font:700 17px "Bricolage Grotesque",sans-serif;color:#fff;background:var(--text);box-shadow:0 2px 8px rgba(20,33,61,.25);border-radius:999px;padding:1px 8px;white-space:nowrap}
+.lbl.big{background:var(--amber);color:#14213D}
+#tip{position:fixed;z-index:5;max-width:320px;font-size:16px!important;background:var(--glass);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:14px;pointer-events:none}
+#intro{position:fixed;inset:0;overflow-y:auto;pointer-events:none;padding:28px 24px 48px}
+#intro>*{pointer-events:auto;max-width:600px}
+.logo{font:700 22px "Bricolage Grotesque",sans-serif}
+.logo i{font-style:normal;color:var(--cyan)}
+#intro h1{font-size:clamp(30px,5vw,50px);margin:28px 0 10px}
+#intro .sub{color:var(--text);margin:0 0 22px;max-width:46ch}
+.panel{background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:22px;backdrop-filter:blur(10px)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+.full{grid-column:1/-1}
+label{display:block;font-weight:500;margin-bottom:4px}
+.hint{color:var(--muted);font-size:13px;margin-top:4px}
+input,select{width:100%;font:inherit;color:var(--text);padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--field)}
+option{color:#111}
+input:focus,select:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--cyan);outline-offset:1px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{background:rgba(92,225,230,.15);border:1px solid rgba(92,225,230,.4);border-radius:999px;padding:2px 4px 2px 12px;font-size:14px;display:inline-flex;align-items:center;gap:4px}
+.chip button{border:0;background:none;cursor:pointer;font-size:16px;line-height:1;padding:2px 6px;color:var(--text)}
+#intro>form{max-width:760px}
+.boxes{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.box{background:var(--glass);border:1px solid var(--line);border-top:5px solid var(--bx,#2347C5);border-radius:18px;padding:18px 20px 20px;box-shadow:0 10px 28px rgba(35,71,197,.14);backdrop-filter:blur(10px);transition:transform .2s,box-shadow .2s}
+.box:focus-within{transform:translateY(-3px);box-shadow:0 16px 34px rgba(35,71,197,.22)}
+.box h3{font-size:19px;margin-bottom:14px}
+.b1{--bx:#2347C5}.b2{--bx:#FFB547}.b3{--bx:#2FBF84}
+.box.wide{grid-column:1/-1}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.fld{margin-bottom:14px}.fld:last-child{margin-bottom:0}
+.box input,.box select{border-radius:12px;border-width:1.5px}
+@media(max-width:700px){.boxes,.two{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.box{transition:none}.box:focus-within{transform:none}}
+.err-msg{color:var(--errc);font-size:13px;margin-top:4px}
+.btn{font:700 16px "Bricolage Grotesque",sans-serif;background:var(--amber);color:#1A1200;border:0;border-radius:6px;padding:12px 22px;cursor:pointer}
+.btn:disabled{opacity:.6;cursor:wait}
+.btn.sm{padding:8px 14px;font-size:16px;background:var(--soft);color:var(--text);border:1px solid var(--line)}
+.row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.toggle{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--muted);margin:0}
+.toggle input{width:auto}
+.banner{border:1px solid var(--coral);background:rgba(255,122,89,.15);border-radius:6px;padding:12px 14px;margin-bottom:16px}
+.banner ul{margin:6px 0 0;padding-left:20px}
+.spin{display:inline-block;width:14px;height:14px;border:3px solid #1A1200;border-top-color:transparent;border-radius:50%;vertical-align:-2px;margin-right:8px;animation:s .8s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+#stage{position:fixed;inset:0;pointer-events:none}
+#stage>*{pointer-events:auto}
+#top{z-index:10;position:absolute;left:16px;top:14px;right:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;pointer-events:none}
+#top>*{pointer-events:auto}
+#top h2{font-size:clamp(22px,3.4vw,36px);flex:1 1 200px;text-shadow:0 1px 10px rgba(255,255,255,.9)}
+.bar{width:180px;height:12px;border-radius:6px;background:var(--soft);overflow:hidden}
+.bar div{height:100%;width:0;background:var(--mint);transition:width .3s}
+.card{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:12px 14px;margin-bottom:12px}
+.card.sel,.card.flash{border-color:var(--amber);box-shadow:0 0 0 2px rgba(255,181,71,.35)}
+.card.done h4{text-decoration:line-through;color:var(--muted)}
+.card h4{font-size:21px;margin-bottom:6px}
+.card p{margin:5px 0;color:var(--muted);font-size:17px;line-height:1.5}
+.top2{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.check{display:flex;gap:6px;align-items:center;font-size:16px;margin:0;white-space:nowrap;cursor:pointer}
+.check input{width:auto}
+.tag{display:inline-block;font-size:15px;border:1px solid var(--line);border-radius:4px;padding:1px 8px;margin:2px 4px 2px 0}
+.tag.lvl{background:var(--amber);color:#1A1200;border-color:var(--amber);font-weight:500}
+.tag.have{background:rgba(110,231,168,.15);border-color:rgba(110,231,168,.5);font-size:14px;padding:3px 12px}
+.empty{color:var(--muted);font-style:italic}
+.help{position:absolute;left:16px;bottom:14px;color:var(--text);font-size:13px;text-shadow:0 1px 8px rgba(255,255,255,.9)}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}.bar div{transition:none}}
+/* quiet Home button: visible on hover/focus, otherwise low-key */
+#top #home{background:transparent;border-color:transparent;color:var(--text);opacity:.45;font-size:15px;padding:4px 8px;transition:opacity .2s}
+#top #home:hover,#top #home:focus-visible{opacity:1;background:rgba(20,33,61,.08)}
+/* bottom dock: wide pill tabs + horizontally scrolling cards; the bridge stays visible above */
+#drawer{position:absolute;left:16px;right:16px;bottom:16px;height:min(44vh,430px);display:flex;flex-direction:column;background:var(--glass);border:1px solid var(--line);border-radius:28px;backdrop-filter:blur(12px);box-shadow:0 18px 44px rgba(20,33,61,.22);overflow:hidden}
+.rail{display:flex;flex-direction:row;gap:10px;padding:14px 18px;overflow-x:auto;flex:none;border-bottom:1px solid var(--line);background:var(--soft)}
+.tab{display:flex;align-items:center;gap:8px;height:46px;padding:0 16px 0 14px;border-radius:999px;border:1px solid var(--line);background:var(--field);color:var(--muted);cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
+.tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;order:0}
+.tab::after{content:attr(data-label);order:1;font:500 16px "IBM Plex Sans",sans-serif}
+.ct{order:2;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--cyan);color:#fff;font:700 12px "IBM Plex Sans",sans-serif;display:grid;place-items:center}
+.ct[data-n="0"]{display:none}
+.tab:hover{color:var(--text)}
+.tab[aria-selected=true]{background:var(--amber);border-color:var(--amber);color:#1A1200;box-shadow:0 6px 14px rgba(255,181,71,.45)}
+.dbody{flex:1;min-height:0;display:flex;flex-direction:column}
+.dtitle{display:none}
+.pane{flex:1;min-height:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(300px,380px);gap:16px;align-content:start;overflow:auto;padding:18px 22px}
+.pane .card{margin:0}
+.pane>div:not(.card){width:min(900px,80vw)}
+.help{bottom:auto;top:66px}
+@media(max-width:700px){#drawer{left:0;right:0;bottom:0;height:52vh;border-radius:26px 26px 0 0;border-bottom:0}.rail{padding:10px 12px}.tab{height:42px;padding:0 12px 0 10px}.tab::after{font-size:14px}.pane{grid-auto-columns:minmax(260px,86vw);padding:14px}}
+@media(prefers-reduced-motion:reduce){.tab{transition:none}}
+/* redesigned Skill gaps tab */
+.card.gap{background:#fff;border-radius:16px;border-left:6px solid var(--cyan);padding:16px 18px;box-shadow:0 6px 16px rgba(20,33,61,.08)}
+.gap .gh{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+.gap .gh h4{margin:0}
+.gap .gn{flex:none;width:34px;height:34px;border-radius:50%;background:var(--cyan);color:#fff;font:700 16px "Bricolage Grotesque",sans-serif;display:grid;place-items:center}
+.gap .gl{display:inline-block;font-size:13px;font-weight:500;color:var(--cyan);background:rgba(35,71,197,.1);border-radius:999px;padding:2px 10px;margin-bottom:8px}
+.gap p{margin:0;color:var(--text)}
+#drawer .tab[data-t=gaps][aria-selected=true]{background:var(--amber);border-color:var(--amber);color:#1A1200;box-shadow:0 6px 14px rgba(255,181,71,.45)}
+/* tab content fills the whole panel, no scrollbars */
+#drawer .pane{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));align-content:start;overflow-x:hidden;overflow-y:auto}
+#drawer .pane>div:not(.card){width:100%;grid-column:1/-1}
+#drawer .pane,#drawer .rail,#intro{scrollbar-width:none;-ms-overflow-style:none}
+#drawer .pane::-webkit-scrollbar,#drawer .rail::-webkit-scrollbar,#intro::-webkit-scrollbar{display:none}
+/* taller tab panel */
+#drawer{border-radius:12px;top:auto;bottom:16px;transform:none;height:min(42vh,400px)}
+@media(max-width:700px){#drawer{top:auto;bottom:0;transform:none;left:0;right:0;border-radius:12px 12px 0 0;border-bottom:0;height:46vh}}
+/* white checklist */
+#p-road .card{background:#fff}
+#p-road .check{background:#fff}
+input[type=checkbox]{-webkit-appearance:none;appearance:none;width:17px!important;height:17px;padding:0;margin:0;flex:none;display:inline-grid;place-content:center;border:2px solid #8DB6F5;border-radius:5px;background:#fff;cursor:pointer}
+input[type=checkbox]::after{content:"";width:9px;height:5px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) translate(1px,-1px);opacity:0}
+input[type=checkbox]:checked{background:#5B9BF0;border-color:#5B9BF0}
+input[type=checkbox]:checked::after{opacity:1}
+/* welcome message */
+.welcome-sub{display:block;margin-top:6px;font:400 16px/1.45 "IBM Plex Sans",system-ui,sans-serif;color:var(--muted);max-width:60ch;text-shadow:0 1px 8px rgba(255,255,255,.9)}
+/* redesigned Your skills tab */
+.sk-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.sk-head h4{font-size:22px}
+.sk-head span{color:var(--muted);font-size:16px}
+.sk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.sk{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-left:6px solid #2FBF84;border-radius:12px;padding:14px 16px;font:500 17px/1.3 "IBM Plex Sans",system-ui,sans-serif;box-shadow:0 6px 16px rgba(20,33,61,.08);transition:transform .15s,box-shadow .15s}
+.sk:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(20,33,61,.14)}
+.sk i{flex:none;width:28px;height:28px;border-radius:50%;background:rgba(47,191,132,.18);color:#1F8F62;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:15px}
+@media(prefers-reduced-motion:reduce){.sk{transition:none}.sk:hover{transform:none}}
+/* everything centered in the panel */
+#drawer .rail{justify-content:safe center}
+#drawer .pane{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));justify-content:start;align-content:start}
+#drawer .pane>div:not(.card){grid-column:1/-1;width:100%}
+.sk-head{justify-content:flex-start;text-align:left}
+.sk-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));justify-content:start}
+/* bigger, centered homepage */
+#intro{display:flex;flex-direction:column;justify-content:safe center;align-items:center;text-align:center}
+#intro>*{margin-left:auto;margin-right:auto;width:100%}
+#intro>form{max-width:1020px;text-align:left}
+#intro .sub{margin-left:auto;margin-right:auto;font-size:18px}
+#intro h1{max-width:800px}
+#intro .boxes{gap:22px}
+#intro .box{padding:26px 30px 30px}
+#intro .box h3{font-size:24px;margin-bottom:18px}
+#intro label{font-size:17px}
+#intro .box input,#intro .box select{padding:14px 16px;font-size:18px}
+#intro .btn{font-size:19px;padding:16px 32px}
+#intro .hint{font-size:14px}
+/* quiet Edit profile, like Home */
+#top #edit{background:transparent;border-color:transparent;color:var(--text);opacity:.45;font-size:15px;padding:4px 8px;transition:opacity .2s}
+#top #edit:hover,#top #edit:focus-visible{opacity:1;background:rgba(20,33,61,.08)}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="labels" aria-hidden="true"></div>
+<div id="tip" hidden></div>
+
+<main id="intro">
+<div class="logo">Skill<i>Bridge</i></div>
+<h1>Build the bridge from where you are to the engineer you want to be.</h1>
+<p class="sub">Enter your profile. We map your skill gaps, roadmap, projects and courses onto a 3D bridge you can explore.</p>
+<form id="form" novalidate>
+<div id="banner" class="banner" role="alert" hidden></div>
+<div class="boxes">
+<section class="box b1">
+<h3>About you</h3>
+<div class="fld"><label for="name">Name</label><input id="name" maxlength="80" autocomplete="name" placeholder="Rahul"><div class="err-msg" id="e-name"></div></div>
+<div class="fld"><label for="education">Education</label><input id="education" maxlength="120" placeholder="2nd Year Engineering"><div class="err-msg" id="e-education"></div></div>
+</section>
+<section class="box b2">
+<h3>Your goal</h3>
+<div class="fld"><label for="careerGoal">Career goal</label><input id="careerGoal" maxlength="120" list="careers" placeholder="Automotive Software Engineer">
+<datalist id="careers"><option value="Software Engineer"><option value="AI/ML Engineer"><option value="Data Scientist"><option value="Mechanical Design Engineer"><option value="Automotive Software Engineer"><option value="Civil Engineer"><option value="Electronics and Communication Engineer"><option value="Electrical Engineer"><option value="Embedded Systems Engineer"><option value="Robotics Engineer"></datalist>
+<div class="hint">Pick a suggestion or type any engineering career.</div><div class="err-msg" id="e-careerGoal"></div></div>
+<div class="fld"><label for="experience">Experience</label><select id="experience"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select><div class="err-msg" id="e-experience"></div></div>
+</section>
+<section class="box b3 wide">
+<h3>What you know</h3>
+<div class="two">
+<div class="fld"><label for="skillsInput">Current skills</label><input id="skillsInput" maxlength="60" placeholder="Type a skill and press Enter"><div class="hint">Optional. Leave empty if you are just starting.</div><div class="chips" id="skillsChips"></div><div class="err-msg" id="e-currentSkills"></div></div>
+<div class="fld"><label for="interestsInput">Interests</label><input id="interestsInput" maxlength="60" placeholder="Type an interest and press Enter"><div class="hint">Optional.</div><div class="chips" id="interestsChips"></div><div class="err-msg" id="e-interests"></div></div>
+</div>
+</section>
+</div>
+<div class="row" style="margin-top:18px"><button class="btn" id="submit" type="submit">Build my bridge</button>
+<label class="toggle"><input type="checkbox" id="mock"> Use sample data (no backend)</label></div>
+</form>
+</main>
+
+<div id="stage" hidden>
+<div id="top">
+<button class="btn sm" id="home" type="button" aria-label="Back to homepage">← Home</button>
+<h2 id="title"></h2>
+<div class="bar" role="progressbar" aria-label="Roadmap progress"><div id="fill"></div></div>
+<span id="ptext" style="font-size:16px"></span>
+<button class="btn sm" id="togglePanel" type="button">Hide panel</button>
+</div>
+<aside id="drawer">
+<nav class="rail" role="tablist" aria-label="Sections">
+<button class="tab" role="tab" data-t="road" data-label="Roadmap" aria-label="Roadmap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-4 4-3 7-6s0-7 7-8"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/></svg><span class="ct" id="c-road" data-n="0">0</span></button>
+<button class="tab" role="tab" data-t="gaps" data-label="Skill gaps" aria-label="Skill gaps"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h6M15 18h6"/><path d="M5 18V9M19 18V9"/><path d="M5 9c3-3.5 11-3.5 14 0" stroke-dasharray="2 3"/></svg><span class="ct" id="c-gaps" data-n="0">0</span></button>
+<button class="tab" role="tab" data-t="proj" data-label="Project ideas" aria-label="Project ideas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg><span class="ct" id="c-proj" data-n="0">0</span></button>
+<button class="tab" role="tab" data-t="course" data-label="Courses" aria-label="Courses"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7a2 2 0 012 2v12a2 2 0 00-2-2H4z"/><path d="M20 5h-7M20 5v12h-7"/></svg><span class="ct" id="c-course" data-n="0">0</span></button>
+<button class="tab" role="tab" data-t="have" data-label="Your skills" aria-label="Your skills"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span class="ct" id="c-have" data-n="0">0</span></button>
+</nav>
+<div class="dbody"><h3 class="dtitle" id="dtitle"></h3>
+<div class="pane" data-t="road" id="p-road"></div>
+<div class="pane" data-t="gaps" id="p-gaps"></div>
+<div class="pane" data-t="proj" id="p-proj"></div>
+<div class="pane" data-t="course" id="p-course"></div>
+<div class="pane" data-t="have" id="p-have"></div>
+</div>
+</aside>
+</div>
+
+<script>
+// ===== Config: confirm the real backend port with Drushya =====
+// API endpoint (see SkillBridge API Contract v1.0, Section 2)
+// Drushya must confirm the real port, then change API_BASE below.
+const API_BASE = "http://localhost:5000";
+const API_URL = API_BASE + "/api/analyze"; // POST, Content-Type: application/json
+const LIMITS = { text: 120, items: 20 };
+const EXPERIENCE = ["Beginner", "Intermediate", "Advanced"];
+const $ = id => document.getElementById(id);
+const arr = v => Array.isArray(v) ? v : [];
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+let onPick = () => {};
+
+/* ================= 3D scene ================= */
+const G = { build() {}, mode() {}, focus() {}, refresh() {}, rezoom() {} };
+function initGL() {
+  if (typeof THREE === "undefined") throw new Error("three.js not loaded");
+  const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const C = { cyan: 0x5CE1E6, amber: 0xFFB547, mint: 0x6EE7A8, coral: 0xFF7A59, pend: 0x8FA8FF, pendE: 0x2B3C99, rail: 0x3A4A8C };
+  const canvas = $("gl");
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(55, 1, .1, 200);
+  scene.add(new THREE.AmbientLight(0xffffff, .6));
+  const dl = new THREE.DirectionalLight(0xffffff, .9); dl.position.set(5, 10, 8); scene.add(dl);
+  const pl = new THREE.PointLight(C.amber, 1.4, 60); pl.position.set(0, -6, 6); scene.add(pl);
+
+  const hero = new THREE.Group(); scene.add(hero);
+
+  // Grid-paper background in 3D: a floor and a back wall of the same grid, fading into the paper colour
+  scene.fog = new THREE.Fog(0xF3F6F8, 24, 95);
+  const floor = new THREE.GridHelper(240, 120, 0x8FA3C0, 0xB6C3D6); floor.position.y = -5; scene.add(floor);
+  const wall = new THREE.GridHelper(240, 120, 0x8FA3C0, 0xB6C3D6); wall.rotation.x = Math.PI / 2; wall.position.set(0, 30, -48); scene.add(wall);
+
+  // Bridge state
+  const V = THREE.Vector3;
+  const curve = new THREE.CatmullRomCurve3([new V(-10, 0, 0), new V(-5, 1.1, 0), new V(0, 1.6, 0), new V(5, 1.1, 0), new V(10, 0, 0)]);
+  let bridge = null, nodes = [], segs = [], inter = [], gaps = [], haves = [], lbls = [], model = null, sel = -1;
+  let mode = "hero", mx = 0, my = 0, rotY = 0, rotX = 0, tRotY = 0, tRotX = 0, zoom = 16, tZoom = 16, focusX = 0;
+  const bz = () => innerWidth / innerHeight < .8 ? ($("drawer").hidden ? 20 : 26) : ($("drawer").hidden ? 11 : 15);
+  const tmp = new V(), look = new V(), want = new V();
+
+  function build(m) {
+    if (bridge) { scene.remove(bridge); bridge.traverse(o => o.geometry && o.geometry.dispose()); }
+    bridge = new THREE.Group(); scene.add(bridge); $("labels").replaceChildren();
+    nodes = []; segs = []; inter = []; gaps = []; haves = []; lbls = []; model = m; sel = -1; focusX = 0; tRotY = tRotX = 0;
+    const n = m.steps.length;
+    for (let k = 0; k <= n + 1; k++) {
+      const p = curve.getPoint(k / (n + 1)), s = k === 0, g = k === n + 1;
+      const geo = s ? new THREE.SphereGeometry(.7, 24, 24) : g ? new THREE.IcosahedronGeometry(1, 1) : new THREE.SphereGeometry(.52, 24, 24);
+      const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: s ? C.cyan : g ? C.amber : C.pend, emissive: s ? C.cyan : g ? C.amber : C.pendE, emissiveIntensity: s || g ? .6 : .9, roughness: .35 }));
+      mesh.position.copy(p); mesh.userData = { type: s ? "start" : g ? "goal" : "step", i: k - 1 };
+      bridge.add(mesh); nodes.push(mesh); inter.push(mesh);
+      const h = p.y + 5, py = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, h, 8), new THREE.MeshBasicMaterial({ color: C.rail, transparent: true, opacity: .6 }));
+      py.position.set(p.x, p.y - h / 2, p.z); bridge.add(py);
+      const el = document.createElement("div"); el.className = "lbl" + (s || g ? " big" : "");
+      el.textContent = s ? "You" : g ? (m.goal.length > 26 ? m.goal.slice(0, 25) + "…" : m.goal) : String(k);
+      $("labels").append(el); lbls.push({ el, mesh, dy: s || g ? -42 : -30 });
+    }
+    for (let s = 0; s <= n; s++) {
+      const pts = []; for (let j = 0; j <= 14; j++) pts.push(curve.getPoint((s + j / 14) / (n + 1)));
+      const seg = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 28, .13, 8), new THREE.MeshStandardMaterial({ color: C.rail, emissive: 0x1B2766 }));
+      bridge.add(seg); segs.push(seg);
+    }
+    m.gaps.slice(0, 12).forEach((g, i, a) => {
+      const o = new THREE.Mesh(new THREE.OctahedronGeometry(.4), new THREE.MeshStandardMaterial({ color: C.coral, emissive: C.coral, emissiveIntensity: .5 }));
+      o.userData = { type: "gap", i, ph: i * 2.4, t: .1 + .8 * (i + .5) / a.length, r: 1.5 + (i % 3) * .45 };
+      bridge.add(o); gaps.push(o); inter.push(o);
+    });
+    m.haves.slice(0, 12).forEach((s, i) => {
+      const o = new THREE.Mesh(new THREE.IcosahedronGeometry(.22), new THREE.MeshStandardMaterial({ color: C.mint, emissive: C.mint, emissiveIntensity: .5 }));
+      o.userData = { type: "have", i, ph: i * 1.9, r: 1 + (i % 2) * .35 };
+      bridge.add(o); haves.push(o); inter.push(o);
+    });
+  }
+
+  function refresh(done) {
+    const n = model.steps.length;
+    for (let k = 0; k < n; k++) {
+      const d = done.has(k), mat = nodes[k + 1].material;
+      mat.color.setHex(d ? C.mint : C.pend); mat.emissive.setHex(d ? 0x1E9C66 : C.pendE);
+      segs[k].material.color.setHex(d ? C.mint : C.rail); segs[k].material.emissive.setHex(d ? 0x1E9C66 : 0x1B2766);
+    }
+    const all = n > 0 && done.size >= n;
+    segs[n].material.color.setHex(all ? C.amber : C.rail); segs[n].material.emissive.setHex(all ? 0xB87A12 : 0x1B2766);
+    nodes[n + 1].material.emissiveIntensity = all ? 1.6 : .6;
+  }
+
+  function tipFor(o) {
+    const u = o.userData, m = model;
+    if (u.type === "step") return "Step " + (u.i + 1) + ": " + (m.steps[u.i].title || "");
+    if (u.type === "gap") return (m.gaps[u.i].skill || "") + (m.gaps[u.i].reason ? " — " + m.gaps[u.i].reason : "");
+    if (u.type === "have") return "You know: " + m.haves[u.i];
+    return u.type === "start" ? "You are here" : "Goal: " + m.goal;
+  }
+
+  const ray = new THREE.Raycaster(), mv = new THREE.Vector2();
+  function pick(e) {
+    if (!bridge) return null;
+    mv.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(mv, camera);
+    const h = ray.intersectObjects(inter, false); return h.length ? h[0].object : null;
+  }
+  let drag = null, moved = 0; const tip = $("tip");
+  addEventListener("pointermove", e => { mx = e.clientX / innerWidth * 2 - 1; my = -(e.clientY / innerHeight * 2 - 1); });
+  canvas.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY }; moved = 0; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = "grabbing"; });
+  canvas.addEventListener("pointermove", e => {
+    if (mode !== "results") return;
+    if (drag) {
+      moved += Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y);
+      tRotY = clamp(tRotY + (e.clientX - drag.x) * .005, -.9, .9); tRotX = clamp(tRotX + (e.clientY - drag.y) * .003, -.35, .35);
+      drag.x = e.clientX; drag.y = e.clientY; tip.hidden = true; return;
+    }
+    const o = pick(e); canvas.style.cursor = o ? "pointer" : "grab";
+    if (o) { tip.textContent = tipFor(o); tip.style.left = Math.min(e.clientX + 14, innerWidth - 340) + "px"; tip.style.top = e.clientY + 14 + "px"; tip.hidden = false; } else tip.hidden = true;
+  });
+  canvas.addEventListener("pointerup", e => {
+    if (drag && moved < 6 && mode === "results") { const o = pick(e); if (o) onPick(o.userData.type, o.userData.i); }
+    drag = null; canvas.style.cursor = "grab";
+  });
+  canvas.addEventListener("wheel", e => { tZoom = clamp(tZoom + e.deltaY * .01, 6, 26); }, { passive: true });
+  function resize() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); if (mode === "results") tZoom = bz(); }
+  addEventListener("resize", resize); resize();
+
+  const clock = new THREE.Clock();
+  (function tick() {
+    requestAnimationFrame(tick);
+    const t = clock.getElapsedTime();
+    hero.visible = mode === "hero"; if (bridge) bridge.visible = mode === "results";
+    if (!RM) floor.position.z = (t * .8) % 2;
+    if (mode === "hero") {
+      want.set(mx * 1.2, my * .8, 14); camera.position.lerp(want, .05); camera.lookAt(0, 0, 0);
+    } else if (bridge) {
+      rotY += (tRotY - rotY) * .08; rotX += (tRotX - rotX) * .08; zoom += (tZoom - zoom) * .06;
+      bridge.rotation.set(rotX, rotY, 0);
+      const dr = $("drawer"), offY = dr.hidden ? 0 : (dr.offsetHeight + 16) / innerHeight * .5206 * zoom; want.set(focusX * .5 + mx * .6, 2 + my * .5 - offY, zoom); camera.position.lerp(want, .06);
+      look.set(focusX * .5, .5 - offY, 0); camera.lookAt(look);
+      gaps.forEach(o => {
+        const u = o.userData, p = curve.getPoint(u.t), a = RM ? u.ph : t * .55 + u.ph;
+        o.position.set(p.x + Math.sin(a * .5) * .6, p.y + Math.cos(a) * u.r, p.z + Math.sin(a) * u.r); o.rotation.y = t;
+      });
+      haves.forEach(o => {
+        const u = o.userData, c = nodes[0].position, a = RM ? u.ph : t * 2.4 + u.ph;
+        o.position.set(c.x + Math.cos(a) * u.r, c.y + Math.sin(a * 1.3) * u.r * .6, c.z + Math.sin(a) * u.r);
+      });
+      nodes.forEach((nd, k) => { nd.scale.setScalar(k - 1 === sel && !RM ? 1 + .15 * Math.sin(t * 4) : 1); });
+      lbls.forEach(l => {
+        l.mesh.getWorldPosition(tmp); tmp.project(camera);
+        l.el.style.display = tmp.z > 1 ? "none" : "block";
+        l.el.style.left = (tmp.x * .5 + .5) * innerWidth + "px"; l.el.style.top = (-tmp.y * .5 + .5) * innerHeight + l.dy + "px";
+      });
+    }
+    renderer.render(scene, camera);
+  })();
+
+  return {
+    build, refresh,
+    rezoom() { tZoom = bz(); },
+    focus(k) { sel = k; focusX = nodes[k + 1] ? nodes[k + 1].position.x : 0; },
+    mode(m) { mode = m; tip.hidden = true; $("labels").style.display = m === "results" ? "block" : "none"; if (m === "results") { tZoom = bz(); zoom = bz() + 8; } }
+  };
+}
+try { Object.assign(G, initGL()); } catch (e) { $("gl").hidden = true; console.warn("3D disabled:", e.message); }
+
+/* ================= Form ================= */
+const state = { currentSkills: [], interests: [] };
+const setErr = (f, m) => { const e = $("e-" + f); if (e) e.textContent = m; };
+function renderChips(key, box) {
+  box.replaceChildren(...state[key].map((v, i) => {
+    const c = document.createElement("span"); c.className = "chip"; c.append(v);
+    const b = document.createElement("button"); b.type = "button"; b.textContent = "×"; b.setAttribute("aria-label", "Remove " + v);
+    b.onclick = () => { state[key].splice(i, 1); renderChips(key, box); };
+    c.append(b); return c;
+  }));
+}
+function wireChips(key, input, box) {
+  const add = () => {
+    const v = input.value.trim().replace(/,+$/, "").trim(); if (!v) return;
+    if (state[key].length >= LIMITS.items) return setErr(key, `Add at most ${LIMITS.items} items`);
+    if (!state[key].some(x => x.toLowerCase() === v.toLowerCase())) state[key].push(v);
+    input.value = ""; setErr(key, ""); renderChips(key, box);
+  };
+  input.addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === ",") { e.preventDefault(); add(); }
+    if (e.key === "Backspace" && !input.value && state[key].length) { state[key].pop(); renderChips(key, box); }
+  });
+  input.addEventListener("blur", add);
+}
+wireChips("currentSkills", $("skillsInput"), $("skillsChips"));
+wireChips("interests", $("interestsInput"), $("interestsChips"));
+
+function buildPayload() {
+  return { name: $("name").value.trim(), education: $("education").value.trim(), careerGoal: $("careerGoal").value.trim(),
+    currentSkills: [...state.currentSkills], interests: [...state.interests], experience: $("experience").value };
+}
+function validate(p) {
+  const e = {};
+  if (!p.name) e.name = "Enter your name";
+  if (!p.education) e.education = "Enter your education, e.g. 2nd Year Engineering";
+  if (!p.careerGoal) e.careerGoal = "Enter your career goal";
+  ["name", "education", "careerGoal"].forEach(k => { if (p[k].length > LIMITS.text) e[k] = `Keep this under ${LIMITS.text} characters`; });
+  if (!EXPERIENCE.includes(p.experience)) e.experience = "Choose Beginner, Intermediate or Advanced";
+  return e;
+}
+function showBanner(msg, details) {
+  const b = $("banner"); b.replaceChildren();
+  const s = document.createElement("strong"); s.textContent = msg; b.append(s);
+  if (details && details.length) { const ul = document.createElement("ul"); details.forEach(d => { const li = document.createElement("li"); li.textContent = d; ul.append(li); }); b.append(ul); }
+  b.hidden = false;
+}
+
+/* ================= API ================= */
+function mockResponse(p) {
+  return new Promise(r => setTimeout(() => r({ success: true, message: "Career analysis completed", data: {
+    currentSkills: p.currentSkills.length ? p.currentSkills : ["C", "Python"],
+    missingSkills: [
+      { skill: "C++", reason: "Widely used in " + p.careerGoal + " work." },
+      { skill: "Microcontroller fundamentals", reason: "Relevant to embedded systems work." },
+      { skill: "CAN bus basics", reason: "Common in automotive communication." }],
+    roadmap: [
+      { step: 1, title: "Learn C++ fundamentals", duration: "3 weeks", description: "Practise core syntax and object-oriented concepts.", skills: ["C++", "OOP"] },
+      { step: 2, title: "Microcontroller basics", duration: "4 weeks", description: "Work with GPIO, timers and serial communication on a dev board.", skills: ["Arduino", "GPIO"] },
+      { step: 3, title: "Vehicle networks", duration: "3 weeks", description: "Read and send CAN messages in a simulator.", skills: ["CAN", "Debugging"] },
+      { step: 4, title: "Build a capstone", duration: "4 weeks", description: "Combine the skills in one working prototype.", skills: ["Integration"] }],
+    projects: [
+      { title: "Smart Parking System", description: "Build a basic parking-management prototype.", difficulty: "Beginner", skills: ["Programming", "Sensors"] },
+      { title: "CAN message logger", description: "Log and decode CAN frames from a simulator.", difficulty: "Intermediate", skills: ["C++", "CAN"] }],
+    recommendedCourses: [{ title: "Introduction to Embedded Systems", provider: "Provider name", topic: "Embedded Systems", level: "Beginner", url: null }]
+  } }), 900));
+}
+async function callApi(p) {
+  if ($("mock").checked) return mockResponse(p);
+  let res;
+  try { res = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p) }); }
+  catch (e) { throw { message: "Cannot reach the server. Check that the backend is running and API_URL in index-3d.html is correct.", details: [] }; }
+  let body = null; try { body = await res.json(); } catch (e) { /* non-JSON */ }
+  if (!res.ok || !body || body.success !== true) {
+    const er = (body && body.error) || {};
+    throw { message: er.message || "Something went wrong. Please try again.", details: Array.isArray(er.details) ? er.details : [] };
+  }
+  return body;
+}
+
+$("form").addEventListener("submit", async e => {
+  e.preventDefault(); $("banner").hidden = true;
+  ["name", "education", "careerGoal", "experience", "currentSkills", "interests"].forEach(f => setErr(f, ""));
+  const p = buildPayload(), errs = validate(p);
+  if (Object.keys(errs).length) { Object.entries(errs).forEach(([f, m]) => setErr(f, m)); const f = Object.keys(errs)[0]; if ($(f)) $(f).focus(); return; }
+  const btn = $("submit"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Building…';
+  try { const body = await callApi(p); renderResults(body.data || {}, p); }
+  catch (err) { showBanner(err.message, err.details); }
+  finally { btn.disabled = false; btn.textContent = "Build my bridge"; }
+});
+
+/* ================= Results UI ================= */
+function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+function tags(list, cls) { const d = document.createElement("div"); arr(list).forEach(s => d.append(el("span", "tag" + (cls ? " " + cls : ""), String(s)))); return d; }
+function safeUrl(u) { try { const x = new URL(u); return (x.protocol === "https:" || x.protocol === "http:") ? x.href : null; } catch (e) { return null; } }
+const done = new Set(); let total = 0, storeKey = "";
+
+const TITLES = { road: "Learning roadmap", gaps: "Skill gaps", proj: "Project ideas", course: "Recommended courses", have: "Your skills" };
+function openTab(id) {
+  $("dtitle").textContent = TITLES[id];
+  document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", String(b.dataset.t === id)));
+  document.querySelectorAll(".pane").forEach(p => p.hidden = p.dataset.t !== id);
+  const was = $("drawer").hidden; $("drawer").hidden = false; $("togglePanel").textContent = "Hide panel"; if (was) G.rezoom();
+}
+const tabBtns = [...document.querySelectorAll(".tab")];
+tabBtns.forEach((b, i) => {
+  b.onclick = () => openTab(b.dataset.t);
+  b.addEventListener("keydown", e => {
+    const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!d) return;
+    e.preventDefault(); const n = tabBtns[(i + d + tabBtns.length) % tabBtns.length]; n.focus(); openTab(n.dataset.t);
+  });
+});
+$("togglePanel").onclick = () => { const h = $("drawer").hidden; $("drawer").hidden = !h; $("togglePanel").textContent = h ? "Hide panel" : "Show panel"; G.rezoom(); };
+function goHome() { $("stage").hidden = true; $("intro").hidden = false; G.mode("hero"); $("banner").hidden = true; }
+$("home").onclick = goHome;
+addEventListener("keydown", e => { if (e.key === "Escape" && !$("stage").hidden) goHome(); });
+
+function updateProgress() {
+  $("fill").style.width = (total ? done.size / total * 100 : 0) + "%";
+  $("ptext").textContent = total ? `${done.size} of ${total} steps done` : "";
+  $("fill").parentElement.setAttribute("aria-valuenow", total ? Math.round(done.size / total * 100) : 0);
+  try { localStorage.setItem(storeKey, JSON.stringify([...done])); } catch (e) { /* storage unavailable */ }
+}
+function selectStep(k) {
+  openTab("road"); G.focus(k);
+  document.querySelectorAll("#p-road .card").forEach(c => c.classList.toggle("sel", +c.dataset.i === k));
+  const c = document.querySelector(`#p-road .card[data-i="${k}"]`); if (c) c.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+onPick = (type, i) => {
+  if (type === "step") selectStep(i);
+  if (type === "gap") { openTab("gaps"); const c = $("gp" + i); if (c) { c.classList.add("flash"); c.scrollIntoView({ block: "nearest", behavior: "smooth" }); setTimeout(() => c.classList.remove("flash"), 1600); } }
+  if (type === "have") openTab("have");
+};
+
+function renderResults(d, profile) {
+  const steps = arr(d.roadmap), gaps = arr(d.missingSkills), have = arr(d.currentSkills), projs = arr(d.projects), courses = arr(d.recommendedCourses);
+  ["road", "gaps", "proj", "course", "have"].forEach(id => $("p-" + id).replaceChildren());
+  { const t = $("title"), sub = el("span", "welcome-sub", `Your path to becoming a ${profile.careerGoal} starts here.`); t.replaceChildren(`Welcome, ${profile.name}!`, sub); }
+
+  // saved progress
+  total = steps.length; storeKey = "skillbridge:" + profile.careerGoal; done.clear();
+  try { JSON.parse(localStorage.getItem(storeKey) || "[]").forEach(i => i < total && done.add(i)); } catch (e) { /* ignore */ }
+
+  // Roadmap
+  const road = $("p-road");
+  if (!steps.length) road.append(el("p", "empty", "No roadmap was returned. Try adding more detail to your profile."));
+  steps.forEach((st, k) => {
+    const c = el("div", "card" + (done.has(k) ? " done" : "")); c.dataset.i = k;
+    const top = el("div", "top2"); top.append(el("h4", null, `${st.step != null ? st.step : k + 1}. ${st.title || "Step"}`));
+    const lab = el("label", "check"), cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = done.has(k);
+    cb.onchange = () => { cb.checked ? done.add(k) : done.delete(k); c.classList.toggle("done", cb.checked); G.refresh(done); updateProgress(); };
+    lab.append(cb, "Done"); top.append(lab); c.append(top);
+    if (st.duration) c.append(el("p", null, "Estimated time: " + st.duration));
+    if (st.description) c.append(el("p", null, st.description));
+    c.append(tags(st.skills));
+    const show = el("button", "btn sm", "Show on bridge"); show.type = "button"; show.onclick = () => selectStep(k); c.append(show);
+    road.append(c);
+  });
+
+  // Gaps
+  const gp = $("p-gaps");
+  if (!gaps.length) gp.append(el("p", "empty", "No skill gaps were returned for this profile."));
+  gaps.forEach((m, i) => { const c = el("div", "card gap"); c.id = "gp" + i; const h = el("div", "gh"); h.append(el("span", "gn", String(i + 1)), el("h4", null, m.skill || "Skill")); c.append(h, el("span", "gl", "Skill to build")); if (m.reason) c.append(el("p", null, m.reason)); gp.append(c); });
+
+  // Projects
+  const pr = $("p-proj");
+  if (!projs.length) pr.append(el("p", "empty", "No project ideas were returned."));
+  projs.forEach(p => { const c = el("div", "card"); c.append(el("h4", null, p.title || "Project"), el("p", null, p.description || "")); if (p.difficulty) c.append(tags([p.difficulty], "lvl")); c.append(tags(p.skills)); pr.append(c); });
+
+  // Courses
+  const co = $("p-course");
+  if (!courses.length) co.append(el("p", "empty", "No courses were returned."));
+  courses.forEach(x => {
+    const c = el("div", "card"); c.append(el("h4", null, x.title || "Course"));
+    if (x.provider) c.append(el("p", null, "Provider: " + x.provider));
+    if (x.topic) c.append(el("p", null, "Topic: " + x.topic));
+    if (x.level) c.append(tags([x.level], "lvl"));
+    const u = x.url ? safeUrl(x.url) : null;
+    if (u) { const a = el("a", null, "Open course"); a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer"; a.style.cssText = "display:block;margin-top:8px;color:var(--cyan)"; c.append(a); }
+    else c.append(el("p", "empty", "Link not verified. Search the title on the provider's site."));
+    co.append(c);
+  });
+
+  // Skills you have
+  const hv = $("p-have");
+  if (have.length) { const w = el("div", "sk-wrap"), hd = el("div", "sk-head"), g = el("div", "sk-grid"); hd.append(el("h4", null, have.length + (have.length === 1 ? " skill" : " skills") + " in your toolkit"), el("span", null, "This is the foundation your bridge is built on.")); have.forEach(s => { const t = el("div", "sk"); t.append(el("i", null, "\u2713"), el("span", null, String(s))); g.append(t); }); w.append(hd, g); hv.append(w); } else hv.append(el("p", "empty", "No skills added yet. Your roadmap starts from the basics."));
+
+  const cnt = { road: steps.length, gaps: gaps.length, proj: projs.length, course: courses.length, have: have.length };
+  Object.keys(cnt).forEach(k => { const b = $("c-" + k); b.textContent = cnt[k]; b.dataset.n = cnt[k]; });
+
+  // 3D
+  G.build({ steps: steps.map(s => ({ title: s.title })), gaps: gaps.map(g => ({ skill: g.skill, reason: g.reason })), haves: have.map(String), goal: profile.careerGoal });
+  if (steps.length || gaps.length) G.refresh(done);
+  $("intro").hidden = true; $("stage").hidden = false; G.mode("results");
+  updateProgress(); openTab("road");
+}
+</script>
+</body>
+</html>
