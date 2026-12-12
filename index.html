@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkillBridge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#F3F6F8;--card:#fff;--ink:#14213D;--muted:#5B6678;--line:#D5DCE4;--blue:#2347C5;--mark:#FFD23F;--ok:#1E7B4F;--err:#B3261E}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;
+background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:32px 32px;background-attachment:fixed}
+h1,h2,h3{font-family:"Bricolage Grotesque","IBM Plex Sans",sans-serif;line-height:1.15;margin:0}
+.wrap{max-width:960px;margin:0 auto;padding:24px 20px 64px}
+header{display:flex;justify-content:space-between;align-items:center;padding:8px 0 28px}
+.logo{font:700 22px "Bricolage Grotesque",sans-serif}
+.logo span{background:var(--mark);padding:0 6px;border-radius:3px}
+.hero h1{font-size:clamp(32px,6vw,52px);max-width:16ch}
+.hero p{color:var(--muted);max-width:52ch;margin:12px 0 28px}
+.panel{background:var(--card);border:1.5px solid var(--ink);border-radius:6px;padding:24px;box-shadow:6px 6px 0 var(--ink)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+.full{grid-column:1/-1}
+label{display:block;font-weight:500;margin-bottom:4px}
+.hint{color:var(--muted);font-size:13px;margin-top:4px}
+input,select{width:100%;font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:4px;background:#fff;color:var(--ink)}
+input:focus,select:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:1px;border-color:var(--blue)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{background:#E7ECFA;border:1px solid #C5D0F2;border-radius:999px;padding:2px 4px 2px 12px;font-size:14px;display:inline-flex;align-items:center;gap:4px}
+.chip button{border:0;background:none;cursor:pointer;font-size:16px;line-height:1;padding:2px 6px;color:var(--ink)}
+.err-msg{color:var(--err);font-size:13px;margin-top:4px;min-height:0}
+.btn{font:700 16px "Bricolage Grotesque",sans-serif;background:var(--blue);color:#fff;border:1.5px solid var(--ink);border-radius:4px;padding:12px 22px;cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
+.btn:disabled{opacity:.6;cursor:wait}
+.btn.alt{background:#fff;color:var(--ink)}
+.row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.toggle{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--muted);margin:0}
+.toggle input{width:auto}
+.banner{border:1.5px solid var(--err);background:#FDECEA;color:#5F1410;border-radius:4px;padding:12px 14px;margin-bottom:16px}
+.banner ul{margin:6px 0 0;padding-left:20px}
+#results{margin-top:44px}
+.res-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.res-head h2{font-size:30px}
+section.block{margin-top:28px}
+section.block h3{font-size:22px;margin-bottom:12px;display:inline-block;background:linear-gradient(transparent 60%,var(--mark) 60%)}
+.card{background:#fff;border:1.5px solid var(--ink);border-radius:6px;padding:16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.card h4{margin:0 0 4px;font:700 17px "Bricolage Grotesque",sans-serif}
+.card p{margin:4px 0;color:var(--muted);font-size:15px}
+.tag{display:inline-block;font-size:12.5px;border:1px solid var(--line);background:var(--paper);border-radius:3px;padding:1px 8px;margin:2px 4px 2px 0}
+.tag.lvl{background:var(--mark);border-color:var(--ink);font-weight:500}
+.skills-have .tag{background:#E3F4EA;border-color:#A9D9BE;font-size:14px;padding:3px 12px}
+.progress{height:10px;border:1.5px solid var(--ink);border-radius:6px;background:#fff;overflow:hidden;width:220px}
+.progress div{height:100%;width:0;background:var(--ok);transition:width .3s}
+.road{list-style:none;margin:0;padding:0 0 0 22px;border-left:3px solid var(--ink)}
+.road li{position:relative;margin-bottom:14px}
+.road li::before{content:"";position:absolute;left:-30px;top:18px;width:13px;height:13px;border-radius:50%;background:#fff;border:3px solid var(--ink)}
+.road li.done::before{background:var(--ok)}
+.road li.done h4{text-decoration:line-through;text-decoration-thickness:1.5px}
+.road .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.check{display:flex;gap:6px;align-items:center;font-size:14px;margin:0;white-space:nowrap;cursor:pointer}
+.check input{width:auto}
+.empty{color:var(--muted);font-style:italic}
+.spin{display:inline-block;width:14px;height:14px;border:3px solid #fff;border-top-color:transparent;border-radius:50%;vertical-align:-2px;margin-right:8px;animation:s .8s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}.progress div{transition:none}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div class="logo">Skill<span>Bridge</span></div></header>
+
+<div class="hero">
+<h1>Close the gap between where you are and your engineering career.</h1>
+<p>Tell us about your skills and goal. You get your skill gaps, a step-by-step roadmap, project ideas and courses.</p>
+</div>
+
+<form id="form" class="panel" novalidate>
+<div id="banner" class="banner" role="alert" hidden></div>
+<div class="grid">
+<div>
+<label for="name">Name</label>
+<input id="name" maxlength="80" autocomplete="name" placeholder="Rahul">
+<div class="err-msg" id="e-name"></div>
+</div>
+<div>
+<label for="education">Education</label>
+<input id="education" maxlength="120" placeholder="2nd Year Engineering">
+<div class="err-msg" id="e-education"></div>
+</div>
+<div>
+<label for="careerGoal">Career goal</label>
+<input id="careerGoal" maxlength="120" list="careers" placeholder="Automotive Software Engineer">
+<datalist id="careers">
+<option value="Software Engineer"><option value="AI/ML Engineer"><option value="Data Scientist"><option value="Mechanical Design Engineer"><option value="Automotive Software Engineer"><option value="Civil Engineer"><option value="Electronics and Communication Engineer"><option value="Electrical Engineer"><option value="Embedded Systems Engineer"><option value="Robotics Engineer">
+</datalist>
+<div class="hint">Pick a suggestion or type any engineering career.</div>
+<div class="err-msg" id="e-careerGoal"></div>
+</div>
+<div>
+<label for="experience">Experience</label>
+<select id="experience">
+<option value="Beginner">Beginner</option><option value="Intermediate">Intermediate</option><option value="Advanced">Advanced</option>
+</select>
+<div class="err-msg" id="e-experience"></div>
+</div>
+<div class="full">
+<label for="skillsInput">Current skills</label>
+<input id="skillsInput" placeholder="Type a skill and press Enter" maxlength="60">
+<div class="hint">Optional. Leave empty if you are just starting.</div>
+<div class="chips" id="skillsChips"></div>
+<div class="err-msg" id="e-currentSkills"></div>
+</div>
+<div class="full">
+<label for="interestsInput">Interests</label>
+<input id="interestsInput" placeholder="Type an interest and press Enter" maxlength="60">
+<div class="hint">Optional.</div>
+<div class="chips" id="interestsChips"></div>
+<div class="err-msg" id="e-interests"></div>
+</div>
+</div>
+<div class="row">
+<button class="btn" id="submit" type="submit">Analyse my profile</button>
+<label class="toggle"><input type="checkbox" id="mock"> Use sample data (no backend)</label>
+</div>
+</form>
+
+<div id="results" hidden></div>
+</div>
+
+<script>
+// ===== Config: confirm the real backend port with Drushya =====
+const API_URL = "http://localhost:5000/api/analyze";
+const LIMITS = { text: 120, items: 20, itemLen: 60 };
+const EXPERIENCE = ["Beginner", "Intermediate", "Advanced"];
+
+const $ = id => document.getElementById(id);
+const state = { currentSkills: [], interests: [] };
+
+// ---------- Chips ----------
+function renderChips(key, box) {
+  box.replaceChildren(...state[key].map((v, i) => {
+    const c = document.createElement("span"); c.className = "chip";
+    c.append(v);
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = "×"; b.setAttribute("aria-label", "Remove " + v);
+    b.onclick = () => { state[key].splice(i, 1); renderChips(key, box); };
+    c.append(b); return c;
+  }));
+}
+function wireChips(key, input, box) {
+  const add = () => {
+    const v = input.value.trim().replace(/,+$/, "").trim();
+    if (!v) return;
+    if (state[key].length >= LIMITS.items) return setErr(key, `Add at most ${LIMITS.items} items`);
+    if (!state[key].some(x => x.toLowerCase() === v.toLowerCase())) state[key].push(v);
+    input.value = ""; setErr(key, ""); renderChips(key, box);
+  };
+  input.addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === ",") { e.preventDefault(); add(); }
+    if (e.key === "Backspace" && !input.value && state[key].length) { state[key].pop(); renderChips(key, box); }
+  });
+  input.addEventListener("blur", add);
+}
+wireChips("currentSkills", $("skillsInput"), $("skillsChips"));
+wireChips("interests", $("interestsInput"), $("interestsChips"));
+
+// ---------- Validation (mirrors contract section 7) ----------
+const setErr = (f, m) => { const el = $("e-" + f); if (el) el.textContent = m; };
+function buildPayload() {
+  return {
+    name: $("name").value.trim(),
+    education: $("education").value.trim(),
+    careerGoal: $("careerGoal").value.trim(),
+    currentSkills: [...state.currentSkills],
+    interests: [...state.interests],
+    experience: $("experience").value
+  };
+}
+function validate(p) {
+  const errs = {};
+  if (!p.name) errs.name = "Enter your name";
+  if (!p.education) errs.education = "Enter your education, e.g. 2nd Year Engineering";
+  if (!p.careerGoal) errs.careerGoal = "Enter your career goal";
+  ["name", "education", "careerGoal"].forEach(k => { if (p[k].length > LIMITS.text) errs[k] = `Keep this under ${LIMITS.text} characters`; });
+  if (!EXPERIENCE.includes(p.experience)) errs.experience = "Choose Beginner, Intermediate or Advanced";
+  return errs;
+}
+
+// ---------- Banner ----------
+function showBanner(msg, details) {
+  const b = $("banner"); b.replaceChildren();
+  const s = document.createElement("strong"); s.textContent = msg; b.append(s);
+  if (details && details.length) {
+    const ul = document.createElement("ul");
+    details.forEach(d => { const li = document.createElement("li"); li.textContent = d; ul.append(li); });
+    b.append(ul);
+  }
+  b.hidden = false;
+}
+
+// ---------- Sample response (same shape as contract section 6) ----------
+function mockResponse(p) {
+  return new Promise(r => setTimeout(() => r({
+    success: true, message: "Career analysis completed",
+    data: {
+      currentSkills: p.currentSkills,
+      missingSkills: [
+        { skill: "C++", reason: "Widely used in " + p.careerGoal + " work." },
+        { skill: "Microcontroller fundamentals", reason: "Relevant to embedded systems work." },
+        { skill: "CAN bus basics", reason: "Common in automotive communication." }
+      ],
+      roadmap: [
+        { step: 1, title: "Learn C++ fundamentals", duration: "3 weeks", description: "Practise core syntax and object-oriented concepts.", skills: ["C++", "OOP"] },
+        { step: 2, title: "Microcontroller basics", duration: "4 weeks", description: "Work with GPIO, timers and serial communication on a dev board.", skills: ["Arduino", "GPIO"] },
+        { step: 3, title: "Vehicle networks", duration: "3 weeks", description: "Read and send CAN messages in a simulator.", skills: ["CAN", "Debugging"] }
+      ],
+      projects: [
+        { title: "Smart Parking System", description: "Build a basic parking-management prototype.", difficulty: "Beginner", skills: ["Programming", "Sensors"] },
+        { title: "CAN message logger", description: "Log and decode CAN frames from a simulator.", difficulty: "Intermediate", skills: ["C++", "CAN"] }
+      ],
+      recommendedCourses: [
+        { title: "Introduction to Embedded Systems", provider: "Provider name", topic: "Embedded Systems", level: "Beginner", url: null }
+      ]
+    }
+  }), 900));
+}
+
+// ---------- API call ----------
+async function callApi(p) {
+  if ($("mock").checked) return mockResponse(p);
+  let res;
+  try {
+    res = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p) });
+  } catch (e) {
+    throw { message: "Cannot reach the server. Check that the backend is running and the URL in index.html is correct.", details: [] };
+  }
+  let body = null;
+  try { body = await res.json(); } catch (e) { /* non-JSON */ }
+  if (!res.ok || !body || body.success !== true) {
+    const er = (body && body.error) || {};
+    throw { message: er.message || "Something went wrong. Please try again.", details: Array.isArray(er.details) ? er.details : [] };
+  }
+  return body;
+}
+
+// ---------- Submit ----------
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("banner").hidden = true;
+  ["name", "education", "careerGoal", "experience", "currentSkills", "interests"].forEach(f => setErr(f, ""));
+  const p = buildPayload();
+  const errs = validate(p);
+  if (Object.keys(errs).length) {
+    Object.entries(errs).forEach(([f, m]) => setErr(f, m));
+    const first = Object.keys(errs)[0]; if ($(first)) $(first).focus();
+    return;
+  }
+  const btn = $("submit"); btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span>Analysing…';
+  try {
+    const body = await callApi(p);
+    renderResults(body.data || {}, p);
+  } catch (err) {
+    showBanner(err.message, err.details);
+  } finally {
+    btn.disabled = false; btn.textContent = "Analyse my profile";
+  }
+});
+
+// ---------- Dashboard ----------
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
+const arr = v => Array.isArray(v) ? v : [];
+function tags(list, cls) {
+  const d = document.createElement("div");
+  arr(list).forEach(s => d.append(el("span", "tag" + (cls ? " " + cls : ""), String(s))));
+  return d;
+}
+function block(title) {
+  const s = el("section", "block");
+  s.append(el("h3", null, title));
+  return s;
+}
+function safeUrl(u) {
+  try { const x = new URL(u); return (x.protocol === "https:" || x.protocol === "http:") ? x.href : null; } catch (e) { return null; }
+}
+
+function renderResults(d, profile) {
+  const root = $("results"); root.replaceChildren();
+
+  const head = el("div", "res-head");
+  head.append(el("h2", null, `${profile.name}, your path to ${profile.careerGoal}`));
+  const again = el("button", "btn alt", "Edit profile"); again.type = "button";
+  again.onclick = () => $("form").scrollIntoView({ behavior: "smooth" });
+  head.append(again);
+  root.append(head);
+
+  // Existing skills
+  let s = block("Your skills"); s.classList.add("skills-have");
+  const have = arr(d.currentSkills);
+  s.append(have.length ? tags(have) : el("p", "empty", "No skills added yet. Your roadmap starts from the basics."));
+  root.append(s);
+
+  // Skill gaps
+  s = block("Skill gaps");
+  const gaps = arr(d.missingSkills);
+  if (!gaps.length) s.append(el("p", "empty", "No skill gaps were returned for this profile."));
+  else {
+    const g = el("div", "cards");
+    gaps.forEach(m => { const c = el("div", "card"); c.append(el("h4", null, m.skill || "Skill"), el("p", null, m.reason || "")); g.append(c); });
+    s.append(g);
+  }
+  root.append(s);
+
+  // Roadmap + progress tracker
+  s = block("Learning roadmap");
+  const steps = arr(d.roadmap);
+  if (!steps.length) s.append(el("p", "empty", "No roadmap was returned. Try adding more detail to your profile."));
+  else {
+    const bar = el("div", "progress"); const fill = el("div"); bar.append(fill);
+    bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-label", "Roadmap progress");
+    const label = el("p", null, ""); label.style.margin = "0 0 14px";
+    const wrap = el("div"); wrap.style.cssText = "display:flex;gap:12px;align-items:center;margin-bottom:16px;flex-wrap:wrap";
+    wrap.append(bar, label);
+    const ol = el("ol", "road");
+    const key = "skillbridge:" + profile.careerGoal;
+    let done = [];
+    try { done = JSON.parse(localStorage.getItem(key) || "[]"); } catch (e) { done = []; }
+    const update = () => {
+      const n = ol.querySelectorAll("li.done").length;
+      fill.style.width = (n / steps.length * 100) + "%";
+      label.textContent = `${n} of ${steps.length} steps done`;
+      bar.setAttribute("aria-valuenow", Math.round(n / steps.length * 100));
+      try { localStorage.setItem(key, JSON.stringify([...ol.querySelectorAll("li.done")].map(li => +li.dataset.i))); } catch (e) { /* storage unavailable */ }
+    };
+    steps.forEach((st, i) => {
+      const li = el("li"); li.dataset.i = i;
+      if (done.includes(i)) li.className = "done";
+      const c = el("div", "card");
+      const top = el("div", "top");
+      top.append(el("h4", null, `${st.step != null ? st.step : i + 1}. ${st.title || "Step"}`));
+      const lab = el("label", "check"); const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = done.includes(i);
+      cb.onchange = () => { li.classList.toggle("done", cb.checked); update(); };
+      lab.append(cb, "Done"); top.append(lab);
+      c.append(top);
+      if (st.duration) c.append(el("p", null, "Estimated time: " + st.duration));
+      if (st.description) c.append(el("p", null, st.description));
+      c.append(tags(st.skills));
+      li.append(c); ol.append(li);
+    });
+    s.append(wrap, ol); update();
+  }
+  root.append(s);
+
+  // Projects
+  s = block("Project ideas");
+  const projs = arr(d.projects);
+  if (!projs.length) s.append(el("p", "empty", "No project ideas were returned."));
+  else {
+    const g = el("div", "cards");
+    projs.forEach(p => {
+      const c = el("div", "card");
+      c.append(el("h4", null, p.title || "Project"), el("p", null, p.description || ""));
+      if (p.difficulty) c.append(tags([p.difficulty], "lvl"));
+      c.append(tags(p.skills)); g.append(c);
+    });
+    s.append(g);
+  }
+  root.append(s);
+
+  // Courses
+  s = block("Recommended courses");
+  const courses = arr(d.recommendedCourses);
+  if (!courses.length) s.append(el("p", "empty", "No courses were returned."));
+  else {
+    const g = el("div", "cards");
+    courses.forEach(co => {
+      const c = el("div", "card");
+      c.append(el("h4", null, co.title || "Course"));
+      if (co.provider) c.append(el("p", null, "Provider: " + co.provider));
+      if (co.topic) c.append(el("p", null, "Topic: " + co.topic));
+      if (co.level) c.append(tags([co.level], "lvl"));
+      const u = co.url ? safeUrl(co.url) : null;
+      if (u) { const a = el("a", null, "Open course"); a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer"; a.style.cssText = "display:block;margin-top:8px;color:var(--blue)"; c.append(a); }
+      else c.append(el("p", "empty", "Link not verified. Search the title on the provider's site."));
+      g.append(c);
+    });
+    s.append(g);
+  }
+  root.append(s);
+
+  root.hidden = false;
+  root.scrollIntoView({ behavior: "smooth" });
+}
+</script>
+</body>
+</html>

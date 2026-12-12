@@ -1,0 +1,60 @@
+/* SkillBridge shared styles. Change colours/font here and every page updates. */
+:root{
+  --ink:#12263A;      /* main dark text and navbar */
+  --teal:#1B7F79;     /* main brand colour, buttons */
+  --amber:#F2B134;    /* accent, used sparingly */
+  --paper:#F7F9FB;    /* page background */
+  --line:#D9E1E8;     /* borders */
+  --radius:10px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Sora',system-ui,sans-serif;background:var(--paper);color:var(--ink);line-height:1.6}
+a{color:inherit}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px}
+
+/* Navbar */
+.nav{background:var(--ink);color:#fff}
+.nav .wrap{display:flex;justify-content:space-between;align-items:center;padding-top:14px;padding-bottom:14px}
+.logo{font-weight:700;text-decoration:none;font-size:1.2rem}
+.nav a.link{margin-left:18px;text-decoration:none;opacity:.85}
+.nav a.link:hover{opacity:1;color:var(--amber)}
+
+/* Buttons */
+.btn{display:inline-block;background:var(--teal);color:#fff;border:0;border-radius:var(--radius);padding:12px 26px;font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+.btn:hover{background:#16675f}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+
+/* Homepage */
+.hero{padding:64px 0 48px}
+.hero h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.15;margin:0 0 16px;max-width:15ch}
+.hero p{font-size:1.1rem;max-width:48ch;margin:0 0 28px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding-bottom:64px}
+.step{border-top:4px solid var(--teal);background:#fff;padding:18px;border-radius:0 0 var(--radius) var(--radius)}
+.step h3{margin:0 0 6px}
+.step p{margin:0}
+
+/* Forms and cards */
+.page{padding:40px 0 64px}
+.page h1{margin:0 0 6px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:24px}
+label.field{display:block;font-weight:600;margin-top:18px}
+input[type=text],select,textarea{width:100%;margin-top:6px;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit}
+.checks{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.checks label{border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:400}
+.checks label:has(input:checked){background:var(--teal);color:#fff;border-color:var(--teal)}
+.checks input,.career input{position:absolute;opacity:0}
+.careers{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin:24px 0}
+.career{position:relative;background:#fff;border:2px solid var(--line);border-radius:var(--radius);padding:20px;cursor:pointer}
+.career h3{margin:0 0 6px}
+.career:has(input:checked){border-color:var(--teal);box-shadow:inset 6px 0 0 var(--teal)}
+.career:has(input:focus-visible){outline:3px solid var(--amber)}
+.msg{color:#b3261e;min-height:1.4em}
+
+/* Footer */
+.foot{border-top:1px solid var(--line);padding:20px 0;font-size:.9rem;opacity:.8}
+
+/* Mobile */
+@media (max-width:640px){
+  .steps,.careers{grid-template-columns:1fr}
+  .nav a.link{margin-left:12px}
+}

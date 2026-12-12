@@ -1,0 +1,29 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Your profile | SkillBridge</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head><body>
+<header class="nav"><div class="wrap"><a class="logo" href="index.html">SkillBridge</a><nav><a class="link" href="profile.html">Profile</a><a class="link" href="careers.html">Careers</a></nav></div></header>
+<main class="wrap page">
+  <h1>Your profile</h1>
+  <p>This helps us find the gap between what you know and where you want to go.</p>
+  <form id="profileForm" class="card">
+    <label class="field">Name <input type="text" name="name" required></label>
+    <label class="field">Year of study
+      <select name="year" required>
+        <option value="">Choose one</option>
+        <option>Class 11 or 12</option><option>1st year</option><option>2nd year</option><option>3rd year</option><option>4th year</option>
+      </select>
+    </label>
+    <div class="field">Skills you already have
+      <div class="checks">
+        <label><input type="checkbox" name="skills" value="HTML and CSS">HTML and CSS</label>
+        <label><input type="checkbox" name="skills" value="JavaScript">JavaScript</label>
+        <label><input type="checkbox" name="skills" value="Python">Python</label>
+        <label><input type="checkbox" name="skills" value="C or C++">C or C++</label>
+        <label><input type="checkbox" name="skills" value="Electronics basics">Electronics basics</label>
+        <label><input type="checkbox" name="skills" value="Maths">Maths</label>
+      </div>
+    </div>
+    <label class="field">What are you interested in? <textarea name="interests" rows="3" placeholder="Robots, apps, games, solar energy..."></textarea></label>
+    <p class="msg" id="msg" role="alert"></p>
+    <button class="btn" type="submit">Save and choose careers</button>
+  </form>
+</main>
+<footer class="foot"><div class="wrap">SkillBridge: from current skills to engineering opportunities</div></footer><script src="script.js"></script></body></html>
